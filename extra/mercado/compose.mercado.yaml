@@ -1,0 +1,39 @@
+# =====================================================================
+#  Extra para la demo en clase: el mercado interactivo y su túnel.
+#  Se usa JUNTO al compose.yaml principal (las rutas son relativas a la
+#  carpeta del proyecto). Lo arranca extra/mercado/arrancar.sh
+# =====================================================================
+services:
+
+  mercado:
+    build: ./extra/mercado
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      REDIS_HOST: redis
+      MERCADO_CLAVE: ${MERCADO_CLAVE:-demo}
+      MERCADO_URL: ${MERCADO_URL:-}
+      MERCADO_URL_LOCAL: ${MERCADO_URL_LOCAL:-}
+      MERCADO_GIRO_TITULAR: ${MERCADO_GIRO_TITULAR:-1}
+    ports:
+      - "${MERCADO_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  # Túnel rápido de Cloudflare: publica la tienda en una URL https pública
+  # (*.trycloudflare.com) sin cuenta. Así los móviles entran con sus datos
+  # aunque el WiFi de la universidad no deje ver el portátil.
+  tunel:
+    image: cloudflare/cloudflared:2026.8.1
+    profiles: ["tunel"]
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://mercado:8000
+    depends_on:
+      - mercado
+    restart: unless-stopped

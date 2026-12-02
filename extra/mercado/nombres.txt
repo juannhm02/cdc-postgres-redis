@@ -1,0 +1,59 @@
+# Nombres de los compradores. Nunca se repiten. Tres apartados:
+#   [profesores]  se reparten AL AZAR entre los primeros que entran
+#   [titular]     solo para quien abra el enlace del profesor (tecla T en la pantalla)
+#   [inventados]  cuando se acaban los profesores, también al azar
+# Las líneas que empiezan por # no cuentan.
+
+[profesores]
+Prof. Herrera
+Prof. Canales
+Prof. Pereira
+Prof. Rodríguez
+Prof. Ronquillo
+Prof. Gutiérrez
+Prof. Tapia
+Prof. Martínez
+Prof. Ierardi
+Prof. Gil
+Prof. Mengod
+Prof. Durán
+
+[titular]
+Mister Podadera
+
+[inventados]
+Prof. Noapruebanadie
+Prof. Examensorpresa
+Prof. Entregaalas2359
+Prof. Overfitting
+Prof. Underfitting
+Prof. Backpropagation
+Prof. Gradientedescendente
+Prof. Learningrate
+Prof. Dropout
+Prof. Hiperparámetro
+Prof. Alucinación
+Prof. Tokenizador
+Prof. Segfault
+Prof. Nullpointer
+Prof. Quenocompila
+Prof. Enmimáquinafunciona
+Prof. Selectasterisco
+Prof. Joinsinon
+Prof. Deadlock
+Prof. Rollback
+Prof. Idempotente
+Prof. Cuarentena
+Prof. Marcadeagua
+Prof. Ctrlz
+Prof. Copypaste
+Prof. Stackoverflow
+Prof. Diapositiva200
+Prof. Tutoríaalas8
+Prof. Sinwifi
+Prof. Pasalista
+Prof. Redondeaalalza
+Prof. Mañanahayexamen
+Prof. Trabajoengrupo
+Prof. Semillaaleatoria
+Prof. Dockercomposedown

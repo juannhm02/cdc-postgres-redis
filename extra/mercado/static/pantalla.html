@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla · Matrícula del Máster en vivo</title>
+<style>
+  :root { --fondo:#070b18; --panel:#0f1528; --panel2:#141c34; --borde:#222c4a; --texto:#e9edf7; --suave:#8f9bb8;
+          --tenue:#5b6785; --verde:#22c55e; --ambar:#f5a524; --rojo:#ef4444; --cian:#38bdf8; --violeta:#a78bfa; }
+  html { font-size:clamp(11px, .9vw, 24px); }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; overflow:hidden; background:var(--fondo); color:var(--texto);
+         font:1rem/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+         display:grid; grid-template-rows:auto auto 1fr auto; gap:1rem; padding:1.2rem 1.4rem .8rem; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  /* Cabecera */
+  header { display:flex; justify-content:space-between; align-items:center; gap:2rem; }
+  h1 { margin:0; font-size:2.6rem; letter-spacing:-.025em; line-height:1.05; }
+  h1 span { color:var(--cian); }
+  .sub { color:var(--suave); font-size:1.15rem; margin-top:.35rem; }
+  .sub b { color:var(--texto); font-weight:600; }
+  .derecha { display:flex; align-items:center; gap:1.4rem; }
+  .cifras { display:grid; grid-template-columns:repeat(5, auto); gap:.3rem 1.6rem; }
+  .cifra .v { font-size:2rem; font-weight:750; line-height:1; }
+  .cifra .e { color:var(--suave); font-size:.85rem; margin-top:.2rem; }
+  .cifra.c .v { color:var(--verde); } .cifra.u .v { color:var(--ambar); } .cifra.d .v { color:var(--rojo); }
+  .qr { display:flex; align-items:center; gap:1rem; background:#fff; color:#0b1020; border-radius:1rem; padding:.6rem 1rem .6rem .6rem; }
+  .qr img { width:8.5rem; height:8.5rem; display:block; }
+  .qr .t { font-weight:800; font-size:1.35rem; line-height:1.1; }
+  .qr .u { font-size:.85rem; color:#46506b; margin-top:.35rem; max-width:13rem; word-break:break-all; }
+  .qr.cerrado { background:#2b1015; color:#ffd6d6; } .qr.cerrado .u { color:#ffb4b4; }
+
+  /* Pipeline */
+  .pipeline { position:relative; display:grid; grid-template-columns:1fr auto 1fr auto 1fr auto 1fr auto 1.35fr; align-items:center;
+              gap:.6rem; background:var(--panel); border:1px solid var(--borde); border-radius:1rem; padding:.9rem 1.1rem; }
+  .nodo { background:var(--panel2); border:1px solid var(--borde); border-radius:.8rem; padding:.6rem .8rem; text-align:center; transition:border-color .3s, box-shadow .3s; }
+  .nodo .n { font-weight:700; font-size:1.15rem; }
+  .nodo .d { color:var(--suave); font-size:.82rem; margin-top:.1rem; }
+  .nodo.latido { border-color:var(--cian); box-shadow:0 0 0 .2rem rgba(56,189,248,.18); }
+  .flecha { color:var(--tenue); font-size:1.4rem; }
+  .grupos { display:grid; gap:.35rem; }
+  .grupo { display:grid; grid-template-columns:5.5rem 1fr auto; align-items:center; gap:.6rem; background:var(--panel2);
+           border:1px solid var(--borde); border-radius:.6rem; padding:.3rem .6rem; font-size:.9rem; transition:all .3s; }
+  .grupo .gn { font-weight:700; }
+  .grupo .gd { color:var(--suave); font-size:.78rem; }
+  .grupo .lag { font-weight:800; font-size:1.1rem; color:var(--verde); }
+  .grupo.espera { border-color:var(--ambar); background:rgba(245,165,36,.1); }
+  .grupo.espera .lag { color:var(--ambar); }
+  .grupo.off { opacity:.45; }
+  .punto { position:absolute; top:0; left:0; width:.9rem; height:.9rem; border-radius:50%; pointer-events:none; z-index:3; box-shadow:0 0 .8rem currentColor; }
+  .latencia { color:var(--cian); font-size:1.05rem; margin-top:.45rem; }
+  .latencia b { color:var(--texto); font-size:1.2rem; }
+
+  /* Cuerpo */
+  main { display:grid; grid-template-columns:27% 1fr 23%; gap:1rem; min-height:0; }
+  section { background:var(--panel); border:1px solid var(--borde); border-radius:1rem; padding:.9rem 1rem; min-height:0; display:flex; flex-direction:column; position:relative; }
+  h2 { margin:0 0 .15rem; font-size:1.25rem; letter-spacing:-.01em; }
+  .h2s { color:var(--suave); font-size:.85rem; margin-bottom:.7rem; }
+  .h2s code { color:var(--cian); font-size:.82rem; }
+
+  .feed { display:flex; flex-direction:column; gap:.5rem; overflow:hidden; }
+  .ev { border:1px solid var(--borde); border-left:.35rem solid var(--tenue); border-radius:.6rem; padding:.5rem .7rem; background:var(--panel2); animation:entra .45s ease; }
+  @keyframes entra { from { transform:translateY(-.6rem); opacity:0; } }
+  .ev.c { border-left-color:var(--verde); } .ev.u { border-left-color:var(--ambar); } .ev.d { border-left-color:var(--rojo); }
+  .ev.quieto { animation:none; }
+  .ev .l1 { display:flex; gap:.5rem; align-items:baseline; font-weight:650; }
+  .op { font-size:.75rem; font-weight:800; letter-spacing:.04em; padding:.1rem .4rem; border-radius:.3rem; }
+  .c .op { background:rgba(34,197,94,.16); color:var(--verde); } .u .op { background:rgba(245,165,36,.16); color:var(--ambar); } .d .op { background:rgba(239,68,68,.16); color:var(--rojo); }
+  .ev .l2 { font-size:.95rem; margin-top:.15rem; }
+  .viejo { color:#ff8a8a; text-decoration:line-through; } .nuevo { color:#7ee2a1; font-weight:700; }
+  .ev .l3 { color:var(--suave); font-size:.78rem; margin-top:.2rem; }
+  .ev .l3 .esp { color:var(--ambar); font-weight:700; }
+
+  .tiles { display:grid; gap:6px; overflow:hidden; align-content:start; --tf:13px; }
+  .tile { background:var(--panel2); border:1px solid var(--borde); border-radius:.5rem; padding:calc(var(--tf)*.3) calc(var(--tf)*.45); font-size:var(--tf); transition:border-color .6s, background .6s, opacity .6s, transform .6s; }
+  .tile .tn { font-weight:650; line-height:1.2; height:2.4em; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .tile .td { display:flex; justify-content:space-between; color:var(--suave); margin-top:.1rem; }
+  .tile .barra { height:.2rem; background:#1e2742; border-radius:.2rem; margin-top:.25rem; overflow:hidden; }
+  .tile .barra i { display:block; height:100%; background:var(--cian); transition:width .5s; }
+  .tile.cero .barra i { background:var(--rojo); } .tile.cero .td .s { color:var(--rojo); }
+  .tile.nuevo { border-color:var(--violeta); }
+  .tile.f-u { border-color:var(--ambar); background:rgba(245,165,36,.18); transform:scale(1.04); }
+  .tile.f-c { border-color:var(--verde); background:rgba(34,197,94,.2); transform:scale(1.04); }
+  .tile.f-d { border-color:var(--rojo); background:rgba(239,68,68,.25); opacity:0; transform:scale(.85); }
+
+  .pausa { position:absolute; inset:3.6rem 1rem 1rem; display:none; align-items:center; justify-content:center; text-align:center;
+           background:rgba(7,11,24,.82); border:2px dashed var(--ambar); border-radius:.8rem; z-index:2; }
+  .pausa.on { display:flex; }
+  .pausa .pt { font-size:1.8rem; font-weight:800; color:var(--ambar); }
+  .pausa .pl { font-size:4rem; font-weight:850; margin:.3rem 0; }
+  .pausa .pd { color:var(--suave); font-size:1rem; max-width:26rem; }
+
+  .subasta { position:absolute; inset:.6rem; display:none; z-index:4; background:#0c1226; border:2px solid var(--ambar);
+              border-radius:.9rem; padding:1.2rem 1.6rem; grid-template-columns:1.25fr 1fr; gap:1.4rem; }
+  .subasta.on { display:grid; }
+  .vivo { display:inline-block; width:.7rem; height:.7rem; border-radius:50%; background:var(--rojo); margin-right:.55rem; vertical-align:.05rem; animation:latido 1s infinite; }
+  @keyframes latido { 50% { opacity:.25; } }
+  .subasta .et { color:var(--ambar); font-weight:800; letter-spacing:.12em; font-size:1rem; }
+  .subasta .sn { font-size:2.4rem; font-weight:800; letter-spacing:-.02em; line-height:1.1; margin:.3rem 0 .6rem; }
+  .subasta .sp { font-size:6.2rem; font-weight:850; color:var(--ambar); line-height:1; letter-spacing:-.03em; }
+  .subasta .sl { font-size:1.6rem; margin-top:.7rem; } .subasta .sl b { color:var(--cian); }
+  .subasta .reloj { margin-top:1.3rem; }
+  .subasta .rs { font-size:3rem; font-weight:850; } .subasta .rs small { font-size:1.1rem; color:var(--suave); font-weight:600; }
+  .subasta .rb { height:.7rem; background:#1e2742; border-radius:.4rem; overflow:hidden; margin-top:.4rem; }
+  .subasta .rb i { display:block; height:100%; background:var(--ambar); transition:width .25s linear; }
+  .subasta.final .rs, .subasta.final .sp { color:var(--rojo); }
+  .subasta.final .rb i { background:var(--rojo); }
+  .subasta.ganada { border-color:var(--verde); }
+  .subasta .grito { color:var(--rojo); font-weight:800; font-size:1.4rem; height:1.8rem; margin-top:.4rem; }
+  .subasta .hist { display:flex; flex-direction:column; gap:.4rem; overflow:hidden; }
+  .subasta .hist h3 { margin:0 0 .3rem; font-size:1.1rem; } .subasta .hist .hs { color:var(--suave); font-size:.85rem; margin:-.2rem 0 .5rem; }
+  .puja { display:flex; justify-content:space-between; gap:.6rem; background:var(--panel2); border:1px solid var(--borde);
+          border-left:.3rem solid var(--ambar); border-radius:.5rem; padding:.45rem .7rem; animation:entra .35s ease; }
+  .puja:first-of-type { border-color:var(--ambar); background:rgba(245,165,36,.12); }
+  .puja .pq { font-weight:700; } .puja .pd { color:var(--suave); font-size:.78rem; }
+  .puja .pv { font-weight:800; font-size:1.2rem; color:var(--ambar); }
+  .adjudicado { grid-column:1 / 3; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .adjudicado .at { font-size:5rem; font-weight:900; color:var(--verde); letter-spacing:-.03em; animation:golpe .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes golpe { from { transform:scale(2.2); opacity:0; } }
+  .adjudicado .ag { font-size:2.4rem; font-weight:800; margin-top:.4rem; } .adjudicado .ag b { color:var(--cian); }
+  .adjudicado .ad { color:var(--suave); font-size:1.1rem; margin-top:.8rem; }
+  .tachado { text-decoration:line-through; text-decoration-thickness:.25rem; text-decoration-color:var(--rojo); opacity:.55; transition:opacity .4s; }
+  .momento { color:var(--ambar); font-size:2.2rem; font-weight:850; margin-top:.8rem; animation:latido 0.7s infinite; }
+  .giro { color:#ffd166; font-size:1.5rem; font-weight:700; margin-top:.8rem; }
+  .tile { cursor:pointer; }
+  .titular { color:#ffd166 !important; font-weight:900 !important; }
+  #qrProfe { position:fixed; inset:0; z-index:9; display:none; align-items:center; justify-content:center; background:rgba(7,11,24,.9); }
+  #qrProfe.on { display:flex; }
+  #qrProfe .caja { background:#fff; color:#0b1020; border-radius:1.4rem; padding:2rem 2.4rem; text-align:center; border:.4rem solid #ffd166; }
+  #qrProfe img { width:22rem; height:22rem; } #qrProfe .t { font-size:2rem; font-weight:850; } #qrProfe .d { color:#46506b; font-size:1.1rem; margin-top:.3rem; }
+  .ranking { display:flex; flex-direction:column; gap:.55rem; }
+  .rk { display:grid; grid-template-columns:1.6rem 1fr auto; gap:.5rem; align-items:center; }
+  .rk .pos { color:var(--suave); font-weight:800; }
+  .rk .rn { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .rk .rb { grid-column:2 / 4; height:.45rem; background:#1e2742; border-radius:.3rem; overflow:hidden; margin-top:-.25rem; }
+  .rk .rb i { display:block; height:100%; background:linear-gradient(90deg, var(--cian), var(--violeta)); transition:width .6s; }
+  .rk .rv { font-weight:800; }
+  .rk:first-child .rn { color:#ffd166; }
+  .vacio { color:var(--tenue); font-size:.95rem; }
+
+  footer { display:flex; justify-content:space-between; color:var(--tenue); font-size:.85rem; }
+  kbd { border:1px solid var(--borde); border-bottom-width:2px; border-radius:.3rem; padding:0 .35rem; color:var(--suave); font-family:inherit; }
+  #conexion.mal { color:var(--rojo); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Matrícula del <span>Máster IA</span> en vivo</h1>
+    <div class="sub">Cada matrícula es un <b>UPDATE en PostgreSQL</b> que viaja por el <b>WAL</b> → <b>Debezium</b> → <b>Redis Stream</b> hasta aquí</div>
+    <div class="latencia" id="latencia">esperando el primer cambio…</div>
+  </div>
+  <div class="derecha">
+    <div class="cifras">
+      <div class="cifra c"><div class="v num" id="nC">0</div><div class="e">INSERT</div></div>
+      <div class="cifra u"><div class="v num" id="nU">0</div><div class="e">UPDATE</div></div>
+      <div class="cifra d"><div class="v num" id="nD">0</div><div class="e">DELETE</div></div>
+      <div class="cifra"><div class="v num" id="nX">0</div><div class="e">eventos en el Stream</div></div>
+      <div class="cifra"><div class="v num" id="nM">0</div><div class="e">móviles conectados</div></div>
+    </div>
+    <div class="qr" id="qr">
+      <img id="qrImg" alt="Código QR para entrar en la tienda">
+      <div><div class="t" id="qrT">Escanea y<br>matricúlate</div><div class="u" id="qrU"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="pipeline" id="pipeline">
+  <div class="nodo" id="nPg"><div class="n">PostgreSQL</div><div class="d">tabla asignaturas · COMMIT</div></div><div class="flecha">→</div>
+  <div class="nodo" id="nWal"><div class="n">WAL</div><div class="d">slot · pgoutput</div></div><div class="flecha">→</div>
+  <div class="nodo" id="nDbz"><div class="n">Debezium</div><div class="d">evento JSON · XADD</div></div><div class="flecha">→</div>
+  <div class="nodo" id="nRedis"><div class="n">Redis Stream</div><div class="d num" id="nRedisD">cdc.public.asignaturas</div></div><div class="flecha">→</div>
+  <div class="grupos" id="grupos"></div>
+</div>
+
+<main>
+  <section>
+    <h2>Cambios en directo</h2>
+    <div class="h2s">grupo <code>pantalla</code> · XREADGROUP + XACK</div>
+    <div class="feed" id="feed"></div>
+  </section>
+  <section>
+    <h2>La tabla, rehecha solo con eventos del Stream</h2>
+    <div class="h2s">Este panel nunca consulta PostgreSQL: aplica cada INSERT, UPDATE y DELETE en orden · <span class="num" id="nFilas">0</span> filas</div>
+    <div class="tiles" id="tiles"></div>
+    <div class="subasta" id="subasta"></div>
+    <div class="pausa" id="pausa">
+      <div><div class="pt">Consumidor «pantalla» en pausa</div>
+        <div class="pl num" id="pausaLag">0</div>
+        <div class="pd">eventos esperando en el Stream. No se pierde ninguno: al reanudar, el grupo sigue desde su <code>last-delivered-id</code>.</div></div>
+    </div>
+  </section>
+  <section>
+    <h2>Ranking de matrículas</h2>
+    <div class="h2s">grupo <code>ranking</code> · ZINCRBY idempotente</div>
+    <div class="ranking" id="ranking"><div class="vacio">Aún no se ha matriculado nadie. ¡Escanead el QR!</div></div>
+  </section>
+</main>
+
+<div id="qrProfe"><div class="caja"><div class="t" id="qrProfeT"></div>
+  <img id="qrProfeImg" alt="QR del profesor"><div class="d">Entra como <b>Mister Podadera</b>, el profesor de la asignatura · <kbd>T</kbd> para cerrar</div></div></div>
+
+<footer>
+  <div><kbd>P</kbd> pausar la pantalla · <kbd>M</kbd> abrir/cerrar la matrícula · <kbd>U</kbd> cambiar la URL del QR · <kbd>F</kbd> pantalla completa · <kbd>T</kbd> QR de Mister Podadera · <b>clic en una asignatura</b>: subasta · <kbd>Esc</kbd> terminar la subasta</div>
+  <div id="conexion">conectando…</div>
+</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const clave = new URLSearchParams(location.search).get("clave") || "";
+const tabla = new Map();                 // id → fila (rehecha desde los eventos)
+let eventos = [], contador = {}, maxStock = 1, estado = { pausado: false, abierto: true, url: "", url_local: "" };
+const euros = (p) => Number(p).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
+const seg = (ms) => (ms / 1000).toLocaleString("es-ES", { minimumFractionDigits: ms < 10000 ? 2 : 0, maximumFractionDigits: ms < 10000 ? 2 : 0 });
+const quien = (n) => n && n === estado.titular ? `<span class="titular">${html(n)} ★</span>` : html(n || "—");
+const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------- QR ----------
+function pintarQR() {
+  const url = estado.url || estado.url_local;
+  $("#qrImg").src = "/qr.svg?url=" + encodeURIComponent(url || location.origin);
+  $("#qrU").textContent = url || "Pulsa U para poner la URL";
+  $("#qr").classList.toggle("cerrado", !estado.abierto);
+  $("#qrT").innerHTML = estado.abierto ? "Escanea y<br>matricúlate" : "Matrícula<br>cerrada";
+}
+
+// ---------- Tabla en mosaico ----------
+function tile(f) {
+  const ancho = Math.max(4, Math.min(100, (f.plazas / maxStock) * 100));
+  return `<div class="tile ${f.plazas <= 0 ? "cero" : ""} ${f.area === "Optativa en vivo" ? "nuevo" : ""}" id="t${f.id}">
+    <div class="tn">${html(f.nombre)}</div>
+    <div class="td"><span class="num">${euros(f.precio)}</span><span class="s num">${f.plazas} plazas</span></div>
+    <div class="barra"><i style="width:${ancho}%"></i></div></div>`;
+}
+function pintarTabla() {
+  maxStock = Math.max(1, ...[...tabla.values()].map((f) => f.plazas));
+  $("#tiles").innerHTML = [...tabla.values()].sort((a, b) => a.id - b.id).map(tile).join("");
+  $("#nFilas").textContent = tabla.size;
+  ajustarMosaico();
+}
+function actualizarTile(f) {                   // un UPDATE solo redibuja su casilla
+  const viejo = document.getElementById("t" + f.id);
+  if (!viejo || f.plazas > maxStock) return pintarTabla();
+  viejo.outerHTML = tile(f);
+}
+// Elige cuántas columnas usar para que quepan todas las filas en el panel
+function ajustarMosaico() {
+  const cont = $("#tiles"), n = Math.max(1, tabla.size);
+  const ancho = cont.clientWidth, alto = cont.parentElement.clientHeight - cont.offsetTop - 14;
+  for (let cols = 2; cols <= 16; cols++) {
+    const w = (ancho - (cols - 1) * 6) / cols, tf = Math.max(8, Math.min(24, w / 11));
+    const h = tf * 4.9, filas = Math.ceil(n / cols);
+    if (filas * h + (filas - 1) * 6 <= alto || cols === 16) {
+      cont.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      cont.style.setProperty("--tf", tf.toFixed(1) + "px");
+      return;
+    }
+  }
+}
+window.addEventListener("resize", ajustarMosaico);
+function destello(id, clase) {
+  const t = document.getElementById("t" + id);
+  if (!t) return;
+  t.classList.add(clase);
+  if (clase !== "f-d") setTimeout(() => t.classList.remove(clase), 900);
+}
+
+// ---------- Panel de cambios ----------
+function textoCambio(e) {
+  const f = e.fila;
+  if (e.op === "c") return `fila nueva · ${euros(f.precio)} · ${f.plazas} plazas`;
+  if (e.op === "d") return `fila borrada · era ${euros(f.precio)} · ${f.plazas} plazas`;
+  const partes = Object.entries(e.cambios).map(([campo, [v, n]]) => campo === "precio"
+    ? `precio <span class="viejo">${euros(v)}</span> → <span class="nuevo">${euros(n)}</span>`
+    : `${campo} <span class="viejo">${html(v)}</span> → <span class="nuevo">${html(n)}</span>`);
+  return partes.join(" · ") || "ningún valor cambia (el UPDATE va igual al WAL)";
+}
+function tarjeta(e) {
+  const nombre = { c: "INSERT", u: "UPDATE", d: "DELETE" }[e.op];
+  const tiempo = e.latencia_ms < 10000 ? `${seg(e.latencia_ms)} s desde el COMMIT`
+                                      : `<span class="esp">esperó ${seg(e.latencia_ms)} s en el Stream</span>`;
+  return `<div class="ev ${e.op}"><div class="l1"><span class="op">${nombre}</span>${html(e.fila.nombre)}</div>
+    <div class="l2">${textoCambio(e)}</div>
+    <div class="l3">por ${quien(e.por)} · tx ${e.tx} · lsn ${e.lsn} · ${tiempo}</div></div>`;
+}
+function pintarFeed() { $("#feed").innerHTML = eventos.slice(0, 12).map(tarjeta).join("").replaceAll('class="ev ', 'class="ev quieto '); }
+function nuevaTarjeta(e) {
+  $("#feed").insertAdjacentHTML("afterbegin", tarjeta(e));
+  while ($("#feed").children.length > 12) $("#feed").lastElementChild.remove();
+}
+
+// ---------- Ranking ----------
+function pintarRanking(lista) {
+  if (!lista.length) return;
+  const max = lista[0][1] || 1;
+  $("#ranking").innerHTML = lista.map(([n, v], i) => `<div class="rk"><span class="pos">${i + 1}</span>
+    <span class="rn">${html(n)}</span><span class="rv num">${v}</span><span class="rb"><i style="width:${(v / max) * 100}%"></i></span></div>`).join("");
+}
+
+// ---------- Grupos de consumidores (XINFO GROUPS) ----------
+const ORDEN = ["consola", "pantalla", "ranking"];
+function pintarGrupos(grupos) {
+  const porNombre = Object.fromEntries(grupos.map((g) => [g.nombre, g]));
+  const nombres = [...new Set([...ORDEN, ...Object.keys(porNombre)])];
+  $("#grupos").innerHTML = nombres.map((n) => {
+    const g = porNombre[n];
+    if (!g) return `<div class="grupo off" data-g="${n}"><span class="gn">${n}</span><span class="gd">sin conectar</span><span class="lag">–</span></div>`;
+    return `<div class="grupo ${g.lag > 0 ? "espera" : ""}" data-g="${n}"><span class="gn">${n}</span>
+      <span class="gd num">${g.lag > 0 ? `esperando ${g.lag}` : "al día"} · pendientes ${g.pendientes}</span>
+      <span class="lag num">${g.lag}</span></div>`;
+  }).join("");
+  const p = porNombre.pantalla;
+  $("#pausaLag").textContent = p ? p.lag : 0;
+}
+
+// ---------- Animación: un punto recorre el pipeline ----------
+let puntosEnVuelo = 0;
+function viaje(op) {
+  if (puntosEnVuelo > 25) return;              // si llegan en ráfaga, no saturar la animación
+  const color = { c: "var(--verde)", u: "var(--ambar)", d: "var(--rojo)" }[op];
+  const caja = $("#pipeline").getBoundingClientRect();
+  const centro = (sel) => { const r = $(sel).getBoundingClientRect(); return [r.left - caja.left + r.width / 2, r.top - caja.top + r.height / 2]; };
+  const ruta = ["#nPg", "#nWal", "#nDbz", "#nRedis"].map(centro);
+  const destinos = [...document.querySelectorAll(".grupo:not(.off)")].map((g) => {
+    const r = g.getBoundingClientRect(); return [r.left - caja.left + 8, r.top - caja.top + r.height / 2]; });
+  const lanzar = (puntos, retraso) => {
+    const p = document.createElement("div");
+    p.className = "punto"; p.style.background = color; p.style.color = color;
+    $("#pipeline").appendChild(p); puntosEnVuelo++;
+    const a = p.animate(puntos.map(([x, y]) => ({ transform: `translate(${x - 7}px, ${y - 7}px)` })),
+                        { duration: 260 * (puntos.length - 1), delay: retraso, easing: "ease-in-out", fill: "both" });
+    a.onfinish = () => { p.remove(); puntosEnVuelo--; };
+  };
+  lanzar(ruta, 0);
+  destinos.forEach((d) => lanzar([ruta[3], d], 260 * 3));
+  ["#nPg", "#nWal", "#nDbz", "#nRedis"].forEach((sel, i) =>
+    setTimeout(() => { $(sel).classList.add("latido"); setTimeout(() => $(sel).classList.remove("latido"), 300); }, 260 * i));
+}
+
+// ---------- Subasta ----------
+let subasta = { activa: false }, finSubasta = 0;
+function pintarSubasta(m) {
+  subasta = m; finSubasta = Date.now() + (m.restante_ms || 0);
+  const caja = $("#subasta");
+  if (!m.estado) { caja.classList.remove("on"); return; }
+  caja.classList.add("on");
+  caja.classList.toggle("ganada", m.estado === "cerrada" && !!m.ganador);
+  if (m.estado === "cerrada" && m.ganador && m.ganador.real !== m.ganador.nombre) {
+    caja.classList.remove("final");
+    return giroTitular(m);
+  }
+  if (m.estado === "cerrada") {
+    caja.classList.remove("final");
+    caja.innerHTML = m.ganador
+      ? `<div class="adjudicado"><div class="et">SUBASTA · ${html(m.nombre)}</div><div class="at">¡ADJUDICADO!</div>
+         <div class="ag"><b>${quien(m.ganador.nombre)}</b> por ${euros(m.ganador.precio)}</div>
+         <div class="ad">${m.pujas} ${m.pujas === 1 ? "puja" : "pujas"} de ${m.pujadores} ${m.pujadores === 1 ? "persona" : "personas"} · cada puja fue un UPDATE capturado del WAL · <kbd>Esc</kbd> para cerrar</div></div>`
+      : `<div class="adjudicado"><div class="at" style="color:var(--suave)">Desierta</div><div class="ad">Nadie ha pujado · <kbd>Esc</kbd> para cerrar</div></div>`;
+    return;
+  }
+  caja.innerHTML = `<div>
+      <div class="et"><span class="vivo"></span>SUBASTA EN DIRECTO · sale a ${euros(m.salida)}</div>
+      <div class="sn"><span style="color:var(--suave);font-size:1.2rem;font-weight:600">La última plaza de</span><br>${html(m.nombre)}</div>
+      <div class="sp num">${euros(m.precio)}</div>
+      <div class="sl">${m.lider ? `va ganando <b>${quien(m.lider)}</b>` : "esperando la primera puja…"}</div>
+      <div class="reloj"><div class="rs num" id="relojS"></div><div class="rb"><i id="relojB"></i></div><div class="grito" id="grito"></div></div>
+    </div>
+    <div class="hist"><h3>Pujas que han llegado por el Stream</h3>
+      <div class="hs">${m.pujas} pujas · ${m.pujadores} pujadores · solo las que PostgreSQL acepta llegan aquí</div>
+      ${m.historial.slice(0, 7).map((p) => `<div class="puja"><div><div class="pq">${quien(p.por)}</div>
+        <div class="pd">lsn ${p.lsn} · ${seg(p.latencia_ms)} s</div></div><div class="pv num">${euros(p.precio)}</div></div>`).join("")}
+    </div>`;
+  relojSubasta();
+}
+// El remate: gana quien pujó más… hasta que llega el titular
+let giroVisto = "";
+function giroTitular(m) {
+  const clave = `${m.id}-${m.pujas}`, caja = $("#subasta");
+  if (giroVisto === clave) return;
+  giroVisto = clave;
+  const g = m.ganador, real = g.real ? quien(g.real) : "nadie";
+  const pie = `<div class="ad">${m.pujas} ${m.pujas === 1 ? "puja" : "pujas"} de ${m.pujadores} ${m.pujadores === 1 ? "persona" : "personas"} · cada puja fue un UPDATE capturado del WAL · <kbd>Esc</kbd> para cerrar</div>`;
+  caja.classList.remove("ganada");
+  caja.innerHTML = `<div class="adjudicado"><div class="et">SUBASTA · ${html(m.nombre)}</div>
+    <div class="at">${g.real ? "¡ADJUDICADO!" : "Desierta…"}</div>
+    <div class="ag" id="agReal">${g.real ? `<b>${real}</b> por ${euros(g.precio)}` : "nadie ha pujado"}</div><div id="agGiro"></div>${pie}</div>`;
+  setTimeout(() => {
+    $("#agReal")?.classList.add("tachado");
+    if ($("#agGiro")) $("#agGiro").innerHTML = `<div class="momento">…un momento…</div>`;
+  }, 2800);
+  setTimeout(() => {
+    if (!$("#agGiro")) return;
+    caja.classList.add("ganada");
+    $("#agGiro").innerHTML = `<div class="ag" style="animation:golpe .5s cubic-bezier(.2,1.6,.4,1)"><b>${quien(g.nombre)}</b> por ${euros(g.precio)}</div>
+      <div class="giro">Revisión de última hora: la plaza es para ${quien(g.nombre)}. The teacher always wins.</div>`;
+  }, 5000);
+}
+function relojSubasta() {
+  if (!subasta.activa || !$("#relojS")) return;
+  const resto = Math.max(0, finSubasta - Date.now()), s = Math.ceil(resto / 1000);
+  $("#relojS").innerHTML = `${s} <small>segundos</small>`;
+  $("#relojB").style.width = Math.min(100, (resto / subasta.duracion_ms) * 100) + "%";
+  $("#subasta").classList.toggle("final", s <= 10);
+  $("#grito").textContent = s <= 3 ? "¡a las tres…!" : s <= 6 ? "¡a las dos…!" : s <= 10 ? "¡a la una…!" : "";
+}
+setInterval(relojSubasta, 200);
+async function lanzarSubasta(id) {
+  const f = tabla.get(id);
+  if (!f || subasta.activa) return;
+  if (!confirm(`¿Subastar la última plaza de «${f.nombre}»?\nSale a 5,00 € · 60 segundos · 50 € de saldo por persona`)) return;
+  await fetch("/api/pantalla/subasta?clave=" + encodeURIComponent(clave),
+              { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+}
+$("#tiles").addEventListener("click", (e) => { const t = e.target.closest(".tile"); if (t) lanzarSubasta(Number(t.id.slice(1))); });
+
+// ---------- Mensajes del servidor (SSE) ----------
+function recibir(m) {
+  if (m.tipo === "estado") {
+    tabla.clear(); m.tabla.forEach((f) => tabla.set(f.id, f));
+    eventos = m.eventos; contador = m.contador;
+    Object.assign(estado, { pausado: m.pausado, abierto: m.abierto, url: m.url, url_local: m.url_local, titular: m.titular });
+    pintarTabla(); pintarFeed(); pintarRanking(m.ranking); pintarContador(); pintarQR();
+    if (eventos.length) $("#latencia").innerHTML = `último cambio: <b class="num">${seg(eventos[0].latencia_ms)} s</b> del COMMIT a esta pantalla`;
+  } else if (m.tipo === "evento") {
+    const f = m.fila;
+    if (m.op === "d") { destello(f.id, "f-d"); setTimeout(() => { tabla.delete(f.id); pintarTabla(); }, 650); }
+    else {
+      const nueva = !tabla.has(f.id); tabla.set(f.id, f); nueva ? pintarTabla() : actualizarTile(f);
+      destello(f.id, nueva ? "f-c" : "f-u");
+    }
+    eventos.unshift(m); eventos = eventos.slice(0, 30); nuevaTarjeta(m); viaje(m.op);
+    $("#latencia").innerHTML = m.latencia_ms < 10000
+      ? `último cambio: <b class="num">${seg(m.latencia_ms)} s</b> del COMMIT a esta pantalla`
+      : `recuperando lo que esperaba en el Stream…`;
+  } else if (m.tipo === "contador") { contador = m.contador; pintarContador(); }
+  else if (m.tipo === "ranking") pintarRanking(m.ranking);
+  else if (m.tipo === "grupos") {
+    pintarGrupos(m.grupos);
+    $("#nX").textContent = m.xlen; $("#nM").textContent = m.moviles;
+    $("#nRedisD").textContent = `XLEN ${m.xlen}`;
+    if (m.pausado !== estado.pausado || m.abierto !== estado.abierto) {
+      estado.pausado = m.pausado; estado.abierto = m.abierto; pintarQR();
+    }
+    $("#pausa").classList.toggle("on", estado.pausado);
+  } else if (m.tipo === "url") { estado.url = m.url; pintarQR(); }
+  else if (m.tipo === "subasta") pintarSubasta(m);
+}
+function pintarContador() {
+  $("#nC").textContent = contador.c || 0; $("#nU").textContent = contador.u || 0; $("#nD").textContent = contador.d || 0;
+}
+
+function conectar() {
+  const fuente = new EventSource("/api/pantalla/eventos?clave=" + encodeURIComponent(clave));
+  fuente.onopen = () => { $("#conexion").textContent = "conectado al servidor del mercado"; $("#conexion").className = ""; };
+  fuente.onerror = () => { $("#conexion").textContent = "sin conexión: reintentando…"; $("#conexion").className = "mal"; };
+  fuente.onmessage = (e) => recibir(JSON.parse(e.data));
+}
+
+// ---------- Teclado ----------
+async function control(datos) {
+  await fetch("/api/pantalla/control?clave=" + encodeURIComponent(clave),
+              { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
+}
+document.addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "p") control({ pausado: !estado.pausado });
+  if (k === "m") control({ abierto: !estado.abierto });
+  if (e.key === "Escape") fetch("/api/pantalla/subasta?clave=" + encodeURIComponent(clave),
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cerrar: true }) });
+  if (k === "t") {
+    const base = estado.url || estado.url_local || location.origin;
+    $("#qrProfeImg").src = "/qr.svg?url=" + encodeURIComponent(base.replace(/\/$/, "") + "/profe?clave=" + clave);
+    $("#qrProfeT").textContent = `${estado.titular}, ¡esto es para usted!`;
+    $("#qrProfe").classList.toggle("on");
+  }
+  if (k === "f") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (k === "u") { const url = prompt("URL pública de la tienda (para el QR):", estado.url || estado.url_local); if (url) control({ url }); }
+});
+
+pintarQR(); conectar();
+</script>
+</body>
+</html>
